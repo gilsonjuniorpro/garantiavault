@@ -13,6 +13,7 @@ import com.garantiavault.app.domain.repository.AssetRepository
 import com.garantiavault.app.domain.repository.PreferencesRepository
 import com.garantiavault.app.domain.rules.WarrantyCalculator
 import com.garantiavault.app.domain.rules.WarrantySummary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -136,6 +137,7 @@ class AssetsListViewModel(
                     }
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     val msg = error.message ?: "Erro ao carregar seus bens."
                     _uiState.update { current ->
                         current.copy(
