@@ -4,6 +4,7 @@ import com.garantiavault.app.domain.model.Asset
 import com.garantiavault.app.domain.model.AssetCategory
 import com.garantiavault.app.domain.model.Attachment
 import com.garantiavault.app.domain.model.AttachmentType
+import com.garantiavault.app.domain.model.InsurancePolicy
 import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import kotlinx.serialization.Serializable
@@ -53,6 +54,14 @@ private data class MaintenancePlanDto(
 )
 
 @Serializable
+private data class InsurancePolicyDto(
+    val insurerName: String,
+    val policyNumber: String,
+    val coverageEndDate: String,
+    val annualPremiumCents: Long
+)
+
+@Serializable
 private data class AssetDto(
     val id: String,
     val name: String,
@@ -72,6 +81,7 @@ private data class AssetDto(
     val notes: String? = null,
     val roomLocation: String? = null,
     val tags: List<String> = emptyList(),
+    val insurancePolicy: InsurancePolicyDto? = null,
     val isPinned: Boolean = false,
     val createdAtIso: String,
     val updatedAtIso: String
@@ -190,6 +200,14 @@ private fun Asset.toDto(): AssetDto = AssetDto(
     notes = notes,
     roomLocation = roomLocation,
     tags = tags,
+    insurancePolicy = insurancePolicy?.let {
+        InsurancePolicyDto(
+            insurerName = it.insurerName,
+            policyNumber = it.policyNumber,
+            coverageEndDate = it.coverageEndDate.toString(),
+            annualPremiumCents = it.annualPremiumCents
+        )
+    },
     isPinned = isPinned,
     createdAtIso = createdAtIso,
     updatedAtIso = updatedAtIso
@@ -242,6 +260,14 @@ private fun AssetDto.toDomain(): Asset = Asset(
     notes = notes,
     roomLocation = roomLocation,
     tags = tags,
+    insurancePolicy = insurancePolicy?.let {
+        InsurancePolicy(
+            insurerName = it.insurerName,
+            policyNumber = it.policyNumber,
+            coverageEndDate = LocalDate.parse(it.coverageEndDate),
+            annualPremiumCents = it.annualPremiumCents
+        )
+    },
     isPinned = isPinned,
     createdAtIso = createdAtIso,
     updatedAtIso = updatedAtIso

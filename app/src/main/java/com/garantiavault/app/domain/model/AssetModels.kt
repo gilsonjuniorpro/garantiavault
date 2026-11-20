@@ -51,6 +51,13 @@ data class MaintenancePlan(
     val estimatedCostCents: Long? = null
 )
 
+data class InsurancePolicy(
+    val insurerName: String,
+    val policyNumber: String,
+    val coverageEndDate: LocalDate,
+    val annualPremiumCents: Long
+)
+
 data class Asset(
     val id: String,
     val name: String,
@@ -70,6 +77,7 @@ data class Asset(
     val notes: String? = null,
     val roomLocation: String? = null,
     val tags: List<String> = emptyList(),
+    val insurancePolicy: InsurancePolicy? = null,
     val isPinned: Boolean = false,
     val createdAtIso: String,
     val updatedAtIso: String

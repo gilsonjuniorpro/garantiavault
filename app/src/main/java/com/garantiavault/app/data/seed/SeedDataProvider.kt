@@ -6,6 +6,7 @@ import com.garantiavault.app.domain.model.Asset
 import com.garantiavault.app.domain.model.AssetCategory
 import com.garantiavault.app.domain.model.Attachment
 import com.garantiavault.app.domain.model.AttachmentType
+import com.garantiavault.app.domain.model.InsurancePolicy
 import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import java.time.Instant
@@ -244,6 +245,12 @@ object SeedDataProvider {
                 notes = "Placa final 7. Manual e chave reserva guardados no cofre.",
                 roomLocation = "Garagem",
                 tags = listOf("Veículo", "Revisões"),
+                insurancePolicy = InsurancePolicy(
+                    insurerName = "Porto Seguro Auto",
+                    policyNumber = "0531-984210-7",
+                    coverageEndDate = today.plusDays(24),
+                    annualPremiumCents = 345_000L
+                ),
                 createdAtIso = Instant.now().minusSeconds(86400L * 5).toString(),
                 updatedAtIso = nowIso
             ),
