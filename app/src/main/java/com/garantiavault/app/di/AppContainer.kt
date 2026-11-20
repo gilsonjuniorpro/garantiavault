@@ -5,6 +5,7 @@ import com.garantiavault.app.data.local.AndroidAttachmentStorageManager
 import com.garantiavault.app.data.local.AttachmentStorage
 import com.garantiavault.app.data.local.JsonFileAssetStore
 import com.garantiavault.app.data.local.SharedPreferencesRepository
+import com.garantiavault.app.data.local.VaultBackupService
 import com.garantiavault.app.data.network.MockNetworkSimulator
 import com.garantiavault.app.data.pdf.AssetDossierPdfGenerator
 import com.garantiavault.app.data.repository.MockAssetRepository
@@ -53,6 +54,10 @@ class AppContainer(context: Context) {
         context = appContext,
         attachmentStorage = attachmentStorage
     )
+
+    val backupService: VaultBackupService = VaultBackupService(assetRepository)
+
+    val applicationContext: Context = appContext
 
     private val _dataChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val dataChanges: SharedFlow<Unit> = _dataChanges.asSharedFlow()

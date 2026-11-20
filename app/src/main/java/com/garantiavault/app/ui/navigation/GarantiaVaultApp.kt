@@ -315,7 +315,8 @@ fun GarantiaVaultApp(container: AppContainer) {
                     )
                     SettingsScreen(
                         viewModel = settingsViewModel,
-                        onNavigateBack = { navController.popBackStack() }
+                        onNavigateBack = { navController.popBackStack() },
+                        onShowSnackbar = { msg -> showSnackbar(msg, null) }
                     )
                 }
             }
