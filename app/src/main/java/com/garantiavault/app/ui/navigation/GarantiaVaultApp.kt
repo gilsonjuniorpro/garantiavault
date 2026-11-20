@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
@@ -52,6 +53,8 @@ import com.garantiavault.app.ui.detail.AssetDetailScreen
 import com.garantiavault.app.ui.detail.AssetDetailViewModel
 import com.garantiavault.app.ui.form.AssetFormScreen
 import com.garantiavault.app.ui.form.AssetFormViewModel
+import com.garantiavault.app.ui.insights.InsightsScreen
+import com.garantiavault.app.ui.insights.InsightsViewModel
 import com.garantiavault.app.ui.maintenance.MaintenanceScreen
 import com.garantiavault.app.ui.maintenance.MaintenanceViewModel
 import com.garantiavault.app.ui.settings.SettingsScreen
@@ -170,6 +173,12 @@ fun GarantiaVaultApp(container: AppContainer) {
                                     contentDescription = "Modo Demo"
                                 )
                             }
+                        }
+                        IconButton(onClick = { navController.navigate(NavRoutes.INSIGHTS) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.BarChart,
+                                contentDescription = "Análises e TCO"
+                            )
                         }
                         IconButton(onClick = { navController.navigate(NavRoutes.SETTINGS) }) {
                             Icon(
@@ -317,6 +326,17 @@ fun GarantiaVaultApp(container: AppContainer) {
                         viewModel = settingsViewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onShowSnackbar = { msg -> showSnackbar(msg, null) }
+                    )
+                }
+
+                composable(NavRoutes.INSIGHTS) {
+                    val insightsViewModel: InsightsViewModel = viewModel(
+                        factory = InsightsViewModel.factory(container)
+                    )
+                    InsightsScreen(
+                        viewModel = insightsViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onOpenAssetDetail = { id -> navController.navigate(NavRoutes.assetDetail(id)) }
                     )
                 }
             }
