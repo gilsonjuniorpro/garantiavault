@@ -10,6 +10,7 @@ import com.garantiavault.app.domain.model.AssetFilters
 import com.garantiavault.app.domain.model.AssetSort
 import com.garantiavault.app.domain.model.WarrantyStatus
 import com.garantiavault.app.domain.repository.AssetRepository
+import com.garantiavault.app.domain.repository.PreferencesRepository
 import com.garantiavault.app.domain.rules.WarrantyCalculator
 import com.garantiavault.app.domain.rules.WarrantySummary
 import kotlinx.coroutines.Job
@@ -29,6 +30,7 @@ data class AssetsListUiState(
     val isLoading: Boolean = true,
     val filters: AssetFilters = AssetFilters(),
     val items: List<AssetListItemUi> = emptyList(),
+    val compactCards: Boolean = false,
     val errorMessage: String? = null,
     val snackbarMessage: String? = null
 ) {
@@ -41,10 +43,15 @@ data class AssetsListUiState(
 
 class AssetsListViewModel(
     private val repository: AssetRepository,
-    private val dataChanges: SharedFlow<Unit>
+    private val dataChanges: SharedFlow<Unit>,
+    private val preferencesRepository: PreferencesRepository? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AssetsListUiState())
+    private val _uiState = MutableStateFlow(
+        AssetsListUiState(
+            compactCards = preferencesRepository?.preferences?.value?.compactAssetCards ?: false
+        )
+    )
     val uiState: StateFlow<AssetsListUiState> = _uiState.asStateFlow()
 
     private var fetchJob: Job? = null
@@ -54,6 +61,13 @@ class AssetsListViewModel(
         viewModelScope.launch {
             dataChanges.collect {
                 loadAssets(showSkeleton = false)
+            }
+        }
+        preferencesRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.preferences.collect { prefs ->
+                    _uiState.update { it.copy(compactCards = prefs.compactAssetCards) }
+                }
             }
         }
     }
@@ -145,7 +159,8 @@ class AssetsListViewModel(
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return AssetsListViewModel(
                         repository = container.assetRepository,
-                        dataChanges = container.dataChanges
+                        dataChanges = container.dataChanges,
+                        preferencesRepository = container.preferencesRepository
                     ) as T
                 }
             }
