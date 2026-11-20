@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +63,7 @@ import com.garantiavault.app.ui.components.LogMaintenanceBottomSheet
 import com.garantiavault.app.ui.components.MaintenanceListSkeleton
 import com.garantiavault.app.ui.theme.LocalVaultStatusColors
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaintenanceScreen(
     viewModel: MaintenanceViewModel,
@@ -161,8 +164,13 @@ fun MaintenanceScreen(
             else -> {
                 val statusColors = LocalVaultStatusColors.current
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                PullToRefreshBox(
+                    isRefreshing = state.isLoading,
+                    onRefresh = { viewModel.loadMaintenance(showSkeleton = true) },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
@@ -270,6 +278,7 @@ fun MaintenanceScreen(
                         )
                     }
                 }
+            }
             }
         }
     }
