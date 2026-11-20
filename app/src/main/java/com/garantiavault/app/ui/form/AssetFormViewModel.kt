@@ -12,6 +12,8 @@ import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import com.garantiavault.app.domain.repository.AssetRepository
 import com.garantiavault.app.domain.rules.CurrencyFormatter
+import com.garantiavault.app.domain.rules.NfeKeyInfo
+import com.garantiavault.app.domain.rules.NfeKeyValidator
 import com.garantiavault.app.domain.service.OcrInvoiceService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,7 +64,10 @@ data class AssetFormUiState(
     val warrantyError: String? = null,
     val snackbarMessage: String? = null,
     val savedAssetId: String? = null
-)
+) {
+    val parsedNfeInfo: NfeKeyInfo?
+        get() = NfeKeyValidator.parse(invoiceNumber)
+}
 
 class AssetFormViewModel(
     private val assetId: String?,
