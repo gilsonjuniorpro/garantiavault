@@ -8,6 +8,7 @@ import com.garantiavault.app.domain.model.Asset
 import com.garantiavault.app.domain.model.AssetCategory
 import com.garantiavault.app.domain.model.Attachment
 import com.garantiavault.app.domain.model.DemoInvoicePreset
+import com.garantiavault.app.domain.model.InsurancePolicy
 import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import com.garantiavault.app.domain.repository.AssetRepository
@@ -52,6 +53,13 @@ data class AssetFormUiState(
     val hasExtendedWarranty: Boolean = false,
     val extendedWarrantyMonthsInput: String = "12",
     val notes: String = "",
+    val roomLocation: String = "",
+    val tagsInput: String = "",
+    val hasInsurance: Boolean = false,
+    val insurerName: String = "",
+    val policyNumber: String = "",
+    val insuranceEndDate: LocalDate = LocalDate.now().plusYears(1),
+    val insurancePremiumInput: String = "",
     val attachments: List<Attachment> = emptyList(),
     val maintenancePlans: List<MaintenancePlanDraft> = emptyList(),
     val existingLogs: List<MaintenanceLog> = emptyList(),
@@ -119,6 +127,15 @@ class AssetFormViewModel(
                                     "12"
                                 },
                                 notes = asset.notes.orEmpty(),
+                                roomLocation = asset.roomLocation.orEmpty(),
+                                tagsInput = asset.tags.joinToString(", "),
+                                hasInsurance = asset.insurancePolicy != null,
+                                insurerName = asset.insurancePolicy?.insurerName.orEmpty(),
+                                policyNumber = asset.insurancePolicy?.policyNumber.orEmpty(),
+                                insuranceEndDate = asset.insurancePolicy?.coverageEndDate ?: LocalDate.now().plusYears(1),
+                                insurancePremiumInput = asset.insurancePolicy?.annualPremiumCents
+                                    ?.let { CurrencyFormatter.formatInputFromCents(it) }
+                                    .orEmpty(),
                                 attachments = asset.attachments,
                                 maintenancePlans = asset.maintenancePlans.map { plan ->
                                     MaintenancePlanDraft(
@@ -239,6 +256,13 @@ class AssetFormViewModel(
     }
 
     fun updateNotes(value: String) = _uiState.update { it.copy(notes = value) }
+    fun updateRoomLocation(value: String) = _uiState.update { it.copy(roomLocation = value) }
+    fun updateTagsInput(value: String) = _uiState.update { it.copy(tagsInput = value) }
+    fun toggleInsurance(enabled: Boolean) = _uiState.update { it.copy(hasInsurance = enabled) }
+    fun updateInsurerName(value: String) = _uiState.update { it.copy(insurerName = value) }
+    fun updatePolicyNumber(value: String) = _uiState.update { it.copy(policyNumber = value) }
+    fun updateInsuranceEndDate(value: LocalDate) = _uiState.update { it.copy(insuranceEndDate = value) }
+    fun updateInsurancePremium(value: String) = _uiState.update { it.copy(insurancePremiumInput = value) }
 
     fun removeAttachment(attachmentId: String) = _uiState.update { state ->
         state.copy(attachments = state.attachments.filterNot { it.id == attachmentId })
@@ -302,6 +326,23 @@ class AssetFormViewModel(
             return
         }
 
+        val parsedTags = current.tagsInput
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+        val parsedInsurance = if (current.hasInsurance && current.insurerName.isNotBlank()) {
+            InsurancePolicy(
+                insurerName = current.insurerName.trim(),
+                policyNumber = current.policyNumber.trim().ifBlank { "Sem número" },
+                coverageEndDate = current.insuranceEndDate,
+                annualPremiumCents = CurrencyFormatter.parseBrlToCents(current.insurancePremiumInput) ?: 0L
+            )
+        } else {
+            null
+        }
+
         val finalAssetId = assetId ?: "asset_${UUID.randomUUID().toString().take(8)}"
         val nowIso = Instant.now().toString()
         val asset = Asset(
@@ -331,6 +372,9 @@ class AssetFormViewModel(
             },
             maintenanceLogs = current.existingLogs,
             notes = current.notes.trim().takeIf { it.isNotBlank() },
+            roomLocation = current.roomLocation.trim().takeIf { it.isNotBlank() },
+            tags = parsedTags,
+            insurancePolicy = parsedInsurance,
             createdAtIso = current.existingCreatedAtIso ?: nowIso,
             updatedAtIso = nowIso
         )
