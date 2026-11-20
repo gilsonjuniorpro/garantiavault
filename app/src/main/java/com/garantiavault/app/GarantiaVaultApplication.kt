@@ -1,6 +1,7 @@
 package com.garantiavault.app
 
 import android.app.Application
+import com.garantiavault.app.data.notification.ReminderChannelManager
 import com.garantiavault.app.di.AppContainer
 
 class GarantiaVaultApplication : Application() {
@@ -10,6 +11,7 @@ class GarantiaVaultApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ReminderChannelManager.ensureChannels(this)
         appContainer = AppContainer(this)
     }
 }
