@@ -1,5 +1,7 @@
 package com.garantiavault.app.ui.detail
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -328,7 +330,12 @@ fun AssetDetailScreen(
                             selectedPlanForLog = null
                             showLogMaintenanceSheet = true
                         },
-                        onAddPlan = { showAddPlanDialog = true }
+                        onAddPlan = { showAddPlanDialog = true },
+                        onCopyField = { label, value ->
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(ClipData.newPlainText(label, value))
+                            onShowSnackbar("$label copiado para a área de transferência.", null)
+                        }
                     )
                 }
             }
@@ -349,7 +356,8 @@ private fun AssetDetailContent(
     onAddPdfAttachment: () -> Unit,
     onRegisterMaintenanceForPlan: (MaintenancePlan) -> Unit,
     onRegisterAdHocMaintenance: () -> Unit,
-    onAddPlan: () -> Unit
+    onAddPlan: () -> Unit,
+    onCopyField: (label: String, value: String) -> Unit
 ) {
     val totalMaintenanceCents = remember(asset.maintenanceLogs) {
         asset.maintenanceLogs.sumOf { it.costCents }
@@ -451,13 +459,17 @@ private fun AssetDetailContent(
                         MetadataField(
                             label = "Nº de série",
                             value = asset.serialNumber ?: "Não informado",
+                            copyableValue = asset.serialNumber,
+                            onCopy = onCopyField,
                             modifier = Modifier.weight(1f)
                         )
                     }
 
                     MetadataField(
                         label = "Nota Fiscal / Chave NF-e",
-                        value = asset.invoiceNumber ?: "Não informada"
+                        value = asset.invoiceNumber ?: "Não informada",
+                        copyableValue = asset.invoiceNumber,
+                        onCopy = onCopyField
                     )
 
                     asset.notes?.let { notes ->
@@ -718,6 +730,8 @@ private fun MetadataField(
     label: String,
     value: String,
     emphasized: Boolean = false,
+    copyableValue: String? = null,
+    onCopy: ((label: String, value: String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -726,12 +740,31 @@ private fun MetadataField(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(
-            text = value,
-            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
-            color = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = value,
+                style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
+                color = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (!copyableValue.isNullOrBlank() && onCopy != null) {
+                IconButton(
+                    onClick = { onCopy(label, copyableValue) },
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = "Copiar $label",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
