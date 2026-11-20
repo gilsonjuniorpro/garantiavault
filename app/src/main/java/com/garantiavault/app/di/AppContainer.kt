@@ -4,11 +4,13 @@ import android.content.Context
 import com.garantiavault.app.data.local.AndroidAttachmentStorageManager
 import com.garantiavault.app.data.local.AttachmentStorage
 import com.garantiavault.app.data.local.JsonFileAssetStore
+import com.garantiavault.app.data.local.SharedPreferencesRepository
 import com.garantiavault.app.data.network.MockNetworkSimulator
 import com.garantiavault.app.data.pdf.AssetDossierPdfGenerator
 import com.garantiavault.app.data.repository.MockAssetRepository
 import com.garantiavault.app.data.service.MockOcrInvoiceService
 import com.garantiavault.app.domain.repository.AssetRepository
+import com.garantiavault.app.domain.repository.PreferencesRepository
 import com.garantiavault.app.domain.service.OcrInvoiceService
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,6 +30,8 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val networkSimulator: MockNetworkSimulator = MockNetworkSimulator()
+
+    val preferencesRepository: PreferencesRepository = SharedPreferencesRepository(appContext)
 
     val attachmentStorage: AttachmentStorage = AndroidAttachmentStorageManager(appContext)
 
