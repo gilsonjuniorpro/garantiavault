@@ -1,70 +1,84 @@
 # GarantiaVault
 
-Cofre digital de **garantias, notas fiscais e manutenções preventivas** em **Android Nativo** (Kotlin + Jetpack Compose + Material 3).
+A native **Android** personal asset vault for managing **warranties, invoices, and preventive maintenance** built with **Kotlin, Jetpack Compose, and Material 3**.
 
-O aplicativo resolve três problemas cotidianos relacionados ao patrimônio pessoal: extravio de notas fiscais, descoberta tardia de garantias expiradas e esquecimento de manutenções recorrentes (troca de óleo, troca de refil de purificador, higienização de ar-condicionado).
+GarantiaVault solves three everyday household problems: losing purchase invoices, discovering expired warranties only after a product breaks, and forgetting recurring maintenance schedules (car oil changes, water purifier filter replacements, air conditioner cleaning).
 
----
-
-## Principais Funcionalidades (MVP Fase 1)
-
-- **Dashboard Patrimonial**
-  - Grade 2×2 de KPIs: *Patrimônio Protegido* (R$), *Garantias Ativas*, *Vencendo em 30 dias* (destaque âmbar) e *Manutenções Pendentes/Atrasadas* (destaque vermelho).
-  - Seção **Atenção Imediata** priorizando manutenções atrasadas/próximas e garantias prestes a expirar, com conclusão rápida.
-  - Gráfico nativo em **Jetpack Compose Canvas** exibindo a distribuição do valor patrimonial por categoria.
-  - Atalho principal **"+ Adicionar Bem via Nota Fiscal"**.
-- **Meus Bens**
-  - Busca instantânea por nome, marca, modelo, número de série ou loja.
-  - Filtros combináveis por **Categoria**, **Status da Garantia** (`Ativa`, `Vencendo`, `Expirada`, `Sem garantia`) e **Ordenação** (*Vencimento mais próximo*, *Maior valor*, *Mais recente*, *A–Z*).
-  - Barra visual de progresso da garantia com gradação cromática e contagem regressiva legível.
-- **Cadastro / Scanner de Nota Fiscal (OCR Simulado)**
-  - Seleção de imagem (Android Photo Picker) ou PDF/imagem (`OpenDocument`) + 3 presets em 1 toque (**Notebook**, **Geladeira**, **Smart TV**).
-  - Animação de extração (1,5s), preenchimento automático com selo de confiança (ex.: `97% confiança`) e anexo do comprovante.
-  - Formulário revisável com validações inline, entrada monetária em BRL armazenada em centavos (`Long`), `DatePicker` Material 3, garantia estendida e cadastro de planos de manutenção recorrente.
-- **Detalhe do Bem**
-  - Resumo completo do bem, status e progresso da garantia, breakdown de cobertura (fabricante + estendida) e metadados fiscais.
-  - **Visualizador de Anexos em Tela Cheia** com zoom por pinça e pan para imagens e primeira página de PDFs (`PdfRenderer`), além de adicionar/remover anexos.
-  - **Planos e Histórico de Manutenções**: planos ativos com recálculo automático da próxima data prevista + timeline cronológica com total investido.
-  - **Acionar Garantia**: BottomSheet com checklist interativo e texto pronto para SAC (produto, marca/modelo, nº de série, compra, loja, chave NF-e e status da garantia) com botões **Copiar texto** e **Compartilhar**.
-  - **Exportar Dossiê (PDF)**: geração nativa em A4 via `android.graphics.pdf.PdfDocument` compartilhada pelo Android ShareSheet via `FileProvider`.
-- **Manutenções**
-  - Agrupamento por **Atrasadas**, **Próximos 30 dias**, **Futuras** e **Histórico Concluído**, com ação rápida **Concluir** em um toque.
-- **Modo Demo (TopAppBar)**
-  - Ícone discreto na barra superior abrindo `ModalBottomSheet` com:
-    - **Resetar Dados de Exemplo** (restaura os 8 bens iniciais com datas relativas a `LocalDate.now()`).
-    - **Simular Erro de Rede** (força falha na próxima operação para validar `Snackbar` + botão *Tentar novamente*).
-    - **Latência Simulada** (*Instantânea 0ms*, *Normal 300ms*, *Lenta 1500ms*) para visualizar os *skeleton loaders* em shimmer.
+> **Product localization:** The app user interface is localized in **Portuguese (Brazil)** with **BRL (R$)** currency, storing all monetary values internally as exact integer cents (`Long`) to prevent floating-point rounding errors.
 
 ---
 
-## Arquitetura
+## Screenshots
 
-O projeto adota **Arquitetura Limpa em Camadas** com **MVVM + Unidirectional Data Flow (`StateFlow`)** e inversão de dependência orientada à migração da Fase 2:
+| Dashboard (KPIs & Immediate Attention) | Portfolio Breakdown (Compose Canvas) | My Assets (Search & Filters) | Asset Detail & Receipt Preview |
+| :---: | :---: | :---: | :---: |
+| ![Dashboard](docs/screenshots/01_dashboard.png) | ![Patrimony Chart](docs/screenshots/02_dashboard_chart.png) | ![My Assets](docs/screenshots/03_assets_list.png) | ![Asset Detail](docs/screenshots/04_asset_detail.png) |
+
+| Warranty Claim Assistant (SAC) | Invoice OCR Scanner & Form | Maintenance Schedule & History | Demo Mode Controls |
+| :---: | :---: | :---: | :---: |
+| ![Warranty Claim](docs/screenshots/05_warranty_claim.png) | ![OCR Scanner](docs/screenshots/08_ocr_scanner.png) | ![Maintenance](docs/screenshots/06_maintenance.png) | ![Demo Mode](docs/screenshots/07_demo_mode.png) |
+
+---
+
+## Key Features (Phase 1 MVP)
+
+- **Executive Dashboard**
+  - 2×2 KPI summary grid: *Protected Patrimony* (BRL total), *Active Warranties*, *Expiring within 30 days* (amber highlight), and *Pending / Overdue Maintenance* (red highlight).
+  - **Immediate Attention** queue prioritizing overdue/upcoming maintenance and soon-to-expire warranties, with one-tap completion.
+  - Native **Jetpack Compose `Canvas`** donut chart displaying asset value distribution by category.
+  - Primary call-to-action: **"+ Add Asset via Invoice"**.
+- **My Assets**
+  - Instant search across product name, brand, model, serial number, and store.
+  - Combinable filter chips for **Category**, **Warranty Status** (`Active`, `Expiring Soon`, `Expired`, `No Warranty`), and **Sort Order** (*Soonest Expiry*, *Highest Value*, *Most Recent*, *A–Z*).
+  - Visual warranty progress bar with color transition (green → amber → red) and human-readable countdown labels.
+- **Asset Form & Invoice OCR Scanner (Create & Edit)**
+  - Supports Android **Photo Picker** (`PickVisualMedia`) and **Document Picker** (`OpenDocument` for PDF/images), plus 3 one-tap **Sample Invoice** presets (*Notebook*, *Fridge*, *Smart TV*) for instant testing.
+  - Simulated 1.5s extraction progress indicator, auto-populated fields with a confidence badge (e.g., `97% confidence`), and attached receipt.
+  - Reviewable form with inline validation, BRL currency input stored in cents (`Long`), Material 3 `DatePicker`, extended warranty toggle, and recurring maintenance plan builder.
+- **Asset Detail**
+  - Full warranty breakdown (manufacturer + extended months), progress bar, countdown, and purchase metadata.
+  - **Full-Screen Attachment Viewer** with pinch-to-zoom and pan gestures for images and rendered PDF pages (`PdfRenderer`), plus adding/removing attachments.
+  - **Maintenance Plans & Chronological Timeline** with automatic recurrence recalculation and total maintenance spend summary.
+  - **Claim Warranty Assistant**: bottom sheet with an interactive checklist and a ready-to-send customer support message featuring **Copy** and **Share** actions.
+  - **Export Dossier (PDF)**: generates a native A4 PDF dossier via `android.graphics.pdf.PdfDocument` and opens the Android ShareSheet via `FileProvider`.
+- **Maintenance Tracker**
+  - Grouped into **Overdue**, **Next 30 Days**, **Upcoming**, and **Completed History**, with a quick **Complete** bottom sheet on every pending plan.
+- **Discreet Demo Mode (TopAppBar)**
+  - Opens a `ModalBottomSheet` allowing presenters to:
+    - **Reset Sample Data** (restores the 8 dynamic seed assets immediately).
+    - **Simulate Network Error** (forces the next repository request to fail, demonstrating error recovery with `Snackbar` + *Retry*).
+    - **Simulated Latency** (*Instant 0ms*, *Normal 300ms*, *Slow 1500ms*) to showcase shimmer skeleton loaders.
+
+---
+
+## Architecture
+
+The project follows **Clean Layered Architecture** with **MVVM + Unidirectional Data Flow (`StateFlow`)** and strict dependency inversion so Phase 1 runs 100% offline while staying ready for Phase 2 backend integration:
 
 ```text
 app/src/main/java/com/garantiavault/app/
-├── domain/                         # Kotlin puro (sem dependência de Android UI)
-│   ├── model/AssetModels.kt        # Entidades, enums, filtros e contratos de dados
+├── domain/                             # Pure Kotlin (zero Android UI dependencies)
+│   ├── model/AssetModels.kt            # Entities, enums, filters, and OCR contracts
 │   ├── repository/AssetRepository.kt
 │   ├── service/OcrInvoiceService.kt
 │   └── rules/
-│       ├── WarrantyCalculator.kt   # RF01: status, prazo total, % consumido e rótulos PT-BR
-│       ├── MaintenanceRules.kt     # RF03: recorrência, urgência e fila de Atenção Imediata
-│       ├── CurrencyFormatter.kt    # Formatação/parsing BRL em centavos (Long)
-│       └── WarrantyClaimBuilder.kt # Checklist e texto pronto para SAC
-├── data/                           # Infraestrutura desacoplada (Fase 1 local / mock-first)
+│       ├── WarrantyCalculator.kt       # Warranty status, total months, progress (0f..1f)
+│       ├── MaintenanceRules.kt         # Recurrence recalculation, urgency, priority queue
+│       ├── CurrencyFormatter.kt        # Exact BRL formatting & parsing in cents (Long)
+│       └── WarrantyClaimBuilder.kt     # Practical checklist & customer support message
+├── data/                               # Decoupled infrastructure (Phase 1 local / mock-first)
 │   ├── local/
-│   │   ├── AssetJsonSerializer.kt  # Persistência JSON versionada (garantiavault_v1.json)
-│   │   └── AttachmentStorageManager.kt # RF04: cópia para filesDir/attachments e DANFE demo
-│   ├── network/MockNetworkSimulator.kt # Latência configurável e injeção de falha one-shot
-│   ├── seed/SeedDataProvider.kt    # 8 bens realistas com datas dinâmicas
+│   │   ├── AssetJsonSerializer.kt      # Versioned local JSON store (garantiavault_v1.json)
+│   │   └── AttachmentStorageManager.kt # Copies attachments to filesDir/attachments + demo DANFE
+│   ├── network/MockNetworkSimulator.kt # Configurable latency & one-shot error injection
+│   ├── seed/SeedDataProvider.kt        # 8 realistic assets with dynamic dates relative to today
 │   ├── repository/MockAssetRepository.kt
-│   ├── service/MockOcrInvoiceService.kt # RF02: OCR simulado (presets + palavras-chave)
-│   └── pdf/AssetDossierPdfGenerator.kt  # Dossiê nativo via PdfDocument + FileProvider
-├── di/AppContainer.kt              # Injeção de dependência manual (ponto único de troca)
-└── ui/                             # Jetpack Compose + Material 3 (Claro/Escuro, Edge-to-Edge)
+│   ├── service/MockOcrInvoiceService.kt
+│   └── pdf/AssetDossierPdfGenerator.kt # Native A4 PdfDocument generator + FileProvider URI
+├── di/AppContainer.kt                  # Manual DI container (single swap point for Phase 2)
+└── ui/                                 # Jetpack Compose + Material 3 (Light/Dark, Edge-to-Edge)
     ├── theme/
-    ├── components/                 # Shimmers, gráfico Canvas, barras de garantia, Modo Demo
+    ├── components/                     # Shimmers, Canvas chart, warranty bar, Demo Mode sheet
     ├── dashboard/
     ├── assets/
     ├── form/
@@ -73,58 +87,58 @@ app/src/main/java/com/garantiavault/app/
     └── navigation/
 ```
 
-### Decisões Técnicas
+### Technical Decisions
 
-- **Valores monetários em centavos (`Long`)**: todos os preços e custos (`purchasePriceCents`, `costCents`, `estimatedCostCents`) são inteiros em centavos para evitar arredondamentos de `Double`/`Float`.
-- **Datas com `java.time.LocalDate` e `Instant`**: `minSdk = 26` oferece suporte nativo à API `java.time` sem overhead adicional.
-- **Persistência versionada com escrita atômica**: os dados locais da Fase 1 são salvos em `filesDir/garantiavault_v1.json` via arquivo temporário + rename.
-- **Isolamento de UI**: nenhum Composable ou ViewModel acessa arquivos JSON, `ContentResolver` de persistência ou dados mockados diretamente — todo fluxo passa por `AssetRepository` e `OcrInvoiceService`.
+- **Monetary values in integer cents (`Long`)**: `purchasePriceCents`, `costCents`, and `estimatedCostCents` avoid floating-point drift across calculations and JSON serialization.
+- **Native `java.time` API**: targeting `minSdk = 26` enables `LocalDate` and `Instant` out of the box without extra desugaring overhead.
+- **Atomic versioned persistence**: local state persists to `filesDir/garantiavault_v1.json` via temporary file write + atomic rename.
+- **UI isolation**: Composables and ViewModels never access local files, JSON serialization, or mock seeds directly; every operation goes through `AssetRepository` and `OcrInvoiceService`.
 
 ---
 
-## Como Compilar, Rodar e Testar
+## Building, Running, and Testing
 
-### Pré-requisitos
-- Android Studio Ladybug ou superior (JDK 17+)
-- Android SDK com plataforma **API 36** instalada
+### Prerequisites
+- Android Studio Ladybug or newer (JDK 17+)
+- Android SDK with **API 36** platform installed
 
-### Compilar o APK de Debug
+### Build Debug APK
 ```bash
 ./gradlew assembleDebug
 ```
 
-### Executar Testes Unitários
+### Run Unit Tests
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-Os testes cobrem:
-- `WarrantyCalculatorTest`: cálculo de status (`ACTIVE`, `EXPIRING_SOON`, `EXPIRED`, `NONE`), garantia estendida e limitação de progresso (`0f..1f`).
-- `MaintenanceRulesTest`: recálculo automático de `lastPerformedAt` e `nextDueDate` (RF03), manutenção avulsa e priorização da fila de atenção imediata.
-- `CurrencyFormatterTest`: formatação e parsing BRL exatos em centavos (`Long`).
-- `MockAssetRepositoryTest`: seed inicial de 8 bens com datas dinâmicas, filtros, ordenação, persistência em JSON, `logMaintenance`, `resetDemoData` e simulação de erro de rede.
-- `MockOcrInvoiceServiceTest`: extração via presets e reconhecimento por palavras-chave no nome do arquivo.
+The unit test suite covers 21 test cases across 5 test classes:
+- `WarrantyCalculatorTest`: status rules (`ACTIVE`, `EXPIRING_SOON`, `EXPIRED`, `NONE`), extended warranty stacking, 30-day boundaries, and clamped progress (`0f..1f`).
+- `MaintenanceRulesTest`: automatic `lastPerformedAt` and `nextDueDate` recalculation, ad-hoc maintenance logs, and urgency prioritization.
+- `CurrencyFormatterTest`: exact BRL formatting and user input parsing into `Long` cents.
+- `MockAssetRepositoryTest`: dynamic 8-asset seed validation, combinable filters, sorting, JSON persistence across reloads, `logMaintenance`, `resetDemoData`, and simulated network error recovery.
+- `MockOcrInvoiceServiceTest`: sample invoice presets, filename keyword matching, and 44-digit NF-e key generation.
 
-### Executar no Emulador / Dispositivo
-1. Abra o diretório do projeto no Android Studio.
-2. Aguarde a sincronização do Gradle.
-3. Selecione um emulador (API 26+) e execute a configuração **app**.
+### Run on an Emulator or Device
+1. Open the project directory in Android Studio.
+2. Wait for Gradle sync to finish.
+3. Select an Android emulator or physical device (API 26+) and run the `app` configuration.
 
 ---
 
-## Guia de Migração para a Fase 2 (Backend, Banco Real e OCR)
+## Phase 2 Migration Guide (Real Database, Cloud Storage & OCR API)
 
-Nenhuma tela Compose, ViewModel ou regra de domínio (`domain/rules/*`) precisa ser reescrita para evoluir para produção. Todas as substituições ficam concentradas em `di/AppContainer.kt` e na camada `data/`:
+No Compose screen, ViewModel, or domain rule (`domain/rules/*`) needs to be rewritten to move to production. All infrastructure replacements are isolated inside `data/` and wired in `di/AppContainer.kt`:
 
-| Capacidade | Implementação Fase 1 | Substituição na Fase 2 | Contrato preservado |
+| Capability | Phase 1 Implementation | Phase 2 Replacement | Preserved Contract |
 | :--- | :--- | :--- | :--- |
-| **Persistência e API de Bens** | `data/repository/MockAssetRepository.kt` + `JsonFileAssetStore` | `RemoteFirstAssetRepository` combinando **Room** (cache offline) + **Retrofit/Ktor** | `domain/repository/AssetRepository.kt` |
-| **OCR de Notas Fiscais** | `data/service/MockOcrInvoiceService.kt` | `RemoteOcrInvoiceService` (Document AI, ML Kit ou API própria de parsing de NF-e/QR Code SEFAZ) | `domain/service/OcrInvoiceService.kt` |
-| **Armazenamento de Anexos** | `data/local/AndroidAttachmentStorageManager.kt` (`filesDir/attachments`) | `CloudAttachmentStorageManager` com upload para Cloud Storage/S3 e retorno de *Signed URLs* em `Attachment.localUri` | `data/local/AttachmentStorage` |
-| **Simulador de Rede** | `data/network/MockNetworkSimulator.kt` | Remover do `AppContainer` em builds de produção (manter apenas no *flavor* `demo`) | — |
+| **Asset Persistence & API** | `data/repository/MockAssetRepository.kt` + `JsonFileAssetStore` | `RemoteFirstAssetRepository` backed by **Room** (offline cache) + **Retrofit/Ktor** | `domain/repository/AssetRepository.kt` |
+| **Invoice OCR Extraction** | `data/service/MockOcrInvoiceService.kt` | `RemoteOcrInvoiceService` (Document AI, ML Kit, or NF-e/SEFAZ QR parsing API) | `domain/service/OcrInvoiceService.kt` |
+| **Attachment Storage** | `data/local/AndroidAttachmentStorageManager.kt` (`filesDir/attachments`) | `CloudAttachmentStorageManager` uploading to Cloud Storage/S3 with signed URLs | `data/local/AttachmentStorage` |
+| **Network Simulator** | `data/network/MockNetworkSimulator.kt` | Omit in production builds (retain only in a `demo` build flavor) | — |
 
-### Passos objetivos na Fase 2
-1. Criar o banco Room (`AssetEntity`, `MaintenancePlanEntity`, `MaintenanceLogEntity`, `AttachmentEntity`) e o cliente HTTP (`AssetApiService`).
-2. Implementar `AssetRepository` sincronizando Room + API remota.
-3. Implementar `OcrInvoiceService` enviando a imagem/PDF ou chave de acesso NF-e para o serviço de extração real.
-4. Atualizar a instanciação de `assetRepository`, `ocrInvoiceService` e `attachmentStorage` dentro de `di/AppContainer.kt`.
+### Migration Steps
+1. Implement Room entities/DAOs (`AssetEntity`, `MaintenancePlanEntity`, `MaintenanceLogEntity`, `AttachmentEntity`) and your remote HTTP service.
+2. Implement `AssetRepository` synchronizing Room and the backend API.
+3. Implement `OcrInvoiceService` forwarding captured images/PDFs or invoice keys to your OCR backend.
+4. Swap the concrete bindings for `assetRepository`, `ocrInvoiceService`, and `attachmentStorage` inside `di/AppContainer.kt`.
