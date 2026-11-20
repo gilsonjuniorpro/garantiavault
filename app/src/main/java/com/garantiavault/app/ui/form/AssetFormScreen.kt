@@ -585,6 +585,104 @@ fun AssetFormScreen(
             }
 
             OutlinedTextField(
+                value = state.roomLocation,
+                onValueChange = viewModel::updateRoomLocation,
+                label = { Text("Cômodo / Localização (opcional)") },
+                placeholder = { Text("Ex.: Sala, Escritório, Cozinha, Garagem") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Sala", "Escritório", "Cozinha", "Quarto", "Garagem").forEach { room ->
+                    AssistChip(
+                        onClick = { viewModel.updateRoomLocation(room) },
+                        label = { Text(room) }
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = state.tagsInput,
+                onValueChange = viewModel::updateTagsInput,
+                label = { Text("Tags separadas por vírgula (opcional)") },
+                placeholder = { Text("Ex.: Trabalho, Essencial, Viagem") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Bloco opcional de Seguro / Apólice
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Possui seguro / apólice?",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Registre seguradora, apólice e prêmio anual",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.hasInsurance,
+                            onCheckedChange = viewModel::toggleInsurance
+                        )
+                    }
+
+                    AnimatedVisibility(visible = state.hasInsurance) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = state.insurerName,
+                                onValueChange = viewModel::updateInsurerName,
+                                label = { Text("Seguradora") },
+                                placeholder = { Text("Ex.: Porto Seguro, Allianz") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = state.policyNumber,
+                                    onValueChange = viewModel::updatePolicyNumber,
+                                    label = { Text("Nº Apólice") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = state.insurancePremiumInput,
+                                    onValueChange = viewModel::updateInsurancePremium,
+                                    label = { Text("Prêmio anual (R$)") },
+                                    prefix = { Text("R$ ") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            OutlinedTextField(
                 value = state.notes,
                 onValueChange = viewModel::updateNotes,
                 label = { Text("Observações (opcional)") },
