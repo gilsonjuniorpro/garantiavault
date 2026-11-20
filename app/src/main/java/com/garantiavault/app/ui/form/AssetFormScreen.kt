@@ -715,7 +715,7 @@ fun AssetFormScreen(
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(84.dp))
         }
     }
 }
