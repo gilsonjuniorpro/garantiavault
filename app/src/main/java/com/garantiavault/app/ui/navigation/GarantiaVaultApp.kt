@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
@@ -46,6 +47,8 @@ import com.garantiavault.app.di.AppContainer
 import com.garantiavault.app.domain.model.WarrantyStatus
 import com.garantiavault.app.ui.assets.AssetsListScreen
 import com.garantiavault.app.ui.assets.AssetsListViewModel
+import com.garantiavault.app.ui.calendar.CalendarScreen
+import com.garantiavault.app.ui.calendar.CalendarViewModel
 import com.garantiavault.app.ui.components.DemoModeBottomSheet
 import com.garantiavault.app.ui.dashboard.DashboardScreen
 import com.garantiavault.app.ui.dashboard.DashboardViewModel
@@ -175,6 +178,12 @@ fun GarantiaVaultApp(container: AppContainer) {
                                     contentDescription = "Modo Demo"
                                 )
                             }
+                        }
+                        IconButton(onClick = { navController.navigate(NavRoutes.CALENDAR) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = "Agenda do Cofre"
+                            )
                         }
                         IconButton(onClick = { navController.navigate(NavRoutes.INSIGHTS) }) {
                             Icon(
@@ -350,6 +359,17 @@ fun GarantiaVaultApp(container: AppContainer) {
                     )
                     VaultHealthScreen(
                         viewModel = healthViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onOpenAssetDetail = { id -> navController.navigate(NavRoutes.assetDetail(id)) }
+                    )
+                }
+
+                composable(NavRoutes.CALENDAR) {
+                    val calendarViewModel: CalendarViewModel = viewModel(
+                        factory = CalendarViewModel.factory(container)
+                    )
+                    CalendarScreen(
+                        viewModel = calendarViewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onOpenAssetDetail = { id -> navController.navigate(NavRoutes.assetDetail(id)) }
                     )
