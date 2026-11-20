@@ -304,8 +304,9 @@ private fun AssetListCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     if (!compact) {
+                        val locationSuffix = asset.roomLocation?.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
                         Text(
-                            text = "${asset.category.displayNamePt} • ${asset.storeName}",
+                            text = "${asset.category.displayNamePt} • ${asset.storeName}$locationSuffix",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

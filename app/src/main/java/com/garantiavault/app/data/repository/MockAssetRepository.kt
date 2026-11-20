@@ -172,7 +172,10 @@ class MockAssetRepository(
                 asset.brand.lowercase().contains(normalizedQuery) ||
                 asset.model.lowercase().contains(normalizedQuery) ||
                 asset.storeName.lowercase().contains(normalizedQuery) ||
-                (asset.serialNumber?.lowercase()?.contains(normalizedQuery) == true)
+                (asset.serialNumber?.lowercase()?.contains(normalizedQuery) == true) ||
+                (asset.roomLocation?.lowercase()?.contains(normalizedQuery) == true) ||
+                asset.tags.any { it.lowercase().contains(normalizedQuery) } ||
+                (asset.insurancePolicy?.insurerName?.lowercase()?.contains(normalizedQuery) == true)
 
             val matchesCategory = filters.category == null || asset.category == filters.category
 
