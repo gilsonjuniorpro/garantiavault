@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.garantiavault.app.di.AppContainer
+import com.garantiavault.app.domain.model.Asset
 import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.repository.AssetRepository
 import com.garantiavault.app.domain.rules.CompletedMaintenanceItem
@@ -18,8 +19,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+enum class MaintenanceFilter(val labelPt: String) {
+    ALL("Todas"),
+    OVERDUE("Atrasadas"),
+    DUE_SOON("30 dias"),
+    UPCOMING("Futuras"),
+    HISTORY("Histórico")
+}
+
 data class MaintenanceUiState(
     val isLoading: Boolean = true,
+    val searchQuery: String = "",
+    val activeFilter: MaintenanceFilter = MaintenanceFilter.ALL,
     val overdue: List<ScheduledMaintenanceItem> = emptyList(),
     val dueSoon: List<ScheduledMaintenanceItem> = emptyList(),
     val upcoming: List<ScheduledMaintenanceItem> = emptyList(),
@@ -43,6 +54,8 @@ class MaintenanceViewModel(
     private val _uiState = MutableStateFlow(MaintenanceUiState())
     val uiState: StateFlow<MaintenanceUiState> = _uiState.asStateFlow()
 
+    private var cachedAssets: List<Asset> = emptyList()
+
     init {
         loadMaintenance()
         viewModelScope.launch {
@@ -52,6 +65,16 @@ class MaintenanceViewModel(
         }
     }
 
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        recomputeFromCache()
+    }
+
+    fun selectFilter(filter: MaintenanceFilter) {
+        _uiState.update { it.copy(activeFilter = filter) }
+        recomputeFromCache()
+    }
+
     fun loadMaintenance(showSkeleton: Boolean = true) {
         viewModelScope.launch {
             if (showSkeleton) {
@@ -59,17 +82,8 @@ class MaintenanceViewModel(
             }
             runCatching { repository.list() }
                 .onSuccess { assets ->
-                    val today = LocalDate.now()
-                    val scheduled = MaintenanceRules.collectScheduledItems(assets, today)
-                    val completed = MaintenanceRules.collectCompletedItems(assets)
-                    _uiState.value = MaintenanceUiState(
-                        isLoading = false,
-                        overdue = scheduled.filter { it.urgency == MaintenanceUrgency.OVERDUE },
-                        dueSoon = scheduled.filter { it.urgency == MaintenanceUrgency.DUE_SOON },
-                        upcoming = scheduled.filter { it.urgency == MaintenanceUrgency.UPCOMING },
-                        completedHistory = completed,
-                        totalSpentCents = completed.sumOf { it.log.costCents }
-                    )
+                    cachedAssets = assets
+                    recomputeFromCache()
                 }
                 .onFailure { error ->
                     val message = error.message ?: "Erro ao carregar manutenções."
@@ -115,6 +129,65 @@ class MaintenanceViewModel(
     }
 
     fun consumeSnackbar() = _uiState.update { it.copy(snackbarEvent = null) }
+
+    private fun recomputeFromCache() {
+        val current = _uiState.value
+        val query = current.searchQuery.trim().lowercase()
+        val filter = current.activeFilter
+        val today = LocalDate.now()
+
+        val allScheduled = MaintenanceRules.collectScheduledItems(cachedAssets, today)
+            .filter { item ->
+                query.isEmpty() ||
+                    item.plan.title.lowercase().contains(query) ||
+                    item.assetName.lowercase().contains(query) ||
+                    item.assetBrandModel.lowercase().contains(query)
+            }
+
+        val allCompleted = MaintenanceRules.collectCompletedItems(cachedAssets)
+            .filter { item ->
+                query.isEmpty() ||
+                    item.log.title.lowercase().contains(query) ||
+                    item.assetName.lowercase().contains(query) ||
+                    (item.log.providerName?.lowercase()?.contains(query) == true)
+            }
+
+        val overdue = if (filter == MaintenanceFilter.ALL || filter == MaintenanceFilter.OVERDUE) {
+            allScheduled.filter { it.urgency == MaintenanceUrgency.OVERDUE }
+        } else {
+            emptyList()
+        }
+
+        val dueSoon = if (filter == MaintenanceFilter.ALL || filter == MaintenanceFilter.DUE_SOON) {
+            allScheduled.filter { it.urgency == MaintenanceUrgency.DUE_SOON }
+        } else {
+            emptyList()
+        }
+
+        val upcoming = if (filter == MaintenanceFilter.ALL || filter == MaintenanceFilter.UPCOMING) {
+            allScheduled.filter { it.urgency == MaintenanceUrgency.UPCOMING }
+        } else {
+            emptyList()
+        }
+
+        val completed = if (filter == MaintenanceFilter.ALL || filter == MaintenanceFilter.HISTORY) {
+            allCompleted
+        } else {
+            emptyList()
+        }
+
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                errorMessage = null,
+                overdue = overdue,
+                dueSoon = dueSoon,
+                upcoming = upcoming,
+                completedHistory = completed,
+                totalSpentCents = completed.sumOf { item -> item.log.costCents }
+            )
+        }
+    }
 
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory =
