@@ -101,6 +101,24 @@ class MockAssetRepository(
         }
     }
 
+    override suspend fun togglePinned(assetId: String): Asset {
+        return networkSimulator.execute {
+            mutex.withLock {
+                val assets = ensureLoadedLocked()
+                val index = assets.indexOfFirst { it.id == assetId }
+                require(index >= 0) { "Bem não encontrado para fixar: $assetId" }
+                val current = assets[index]
+                val updated = current.copy(
+                    isPinned = !current.isPinned,
+                    updatedAtIso = Instant.now().toString()
+                )
+                assets[index] = updated
+                localStore.writeAll(assets)
+                updated
+            }
+        }
+    }
+
     override suspend fun replaceAll(assets: List<Asset>) {
         networkSimulator.execute {
             mutex.withLock {
@@ -164,21 +182,23 @@ class MockAssetRepository(
             matchesQuery && matchesCategory && matchesStatus
         }
 
-        return when (filters.sortBy) {
-            AssetSort.EXPIRY_ASC -> filtered.sortedWith(
-                compareBy<Asset> { asset ->
-                    val summary = WarrantyCalculator.evaluate(asset, today)
-                    // Prioriza garantias com prazo mais próximo (vencendo -> ativas -> expiradas -> sem garantia)
-                    when {
-                        summary.daysRemaining == null -> Long.MAX_VALUE
-                        summary.daysRemaining < 0L -> 1_000_000L - summary.daysRemaining
-                        else -> summary.daysRemaining
-                    }
-                }.thenBy { it.name.lowercase() }
-            )
-            AssetSort.PRICE_DESC -> filtered.sortedByDescending { it.purchasePriceCents }
-            AssetSort.RECENT -> filtered.sortedByDescending { it.purchaseDate }
-            AssetSort.NAME_ASC -> filtered.sortedBy { it.name.lowercase() }
+        val baseComparator = when (filters.sortBy) {
+            AssetSort.EXPIRY_ASC -> compareBy<Asset> { asset ->
+                val summary = WarrantyCalculator.evaluate(asset, today)
+                // Prioriza garantias com prazo mais próximo (vencendo -> ativas -> expiradas -> sem garantia)
+                when {
+                    summary.daysRemaining == null -> Long.MAX_VALUE
+                    summary.daysRemaining < 0L -> 1_000_000L - summary.daysRemaining
+                    else -> summary.daysRemaining
+                }
+            }.thenBy { it.name.lowercase() }
+            AssetSort.PRICE_DESC -> compareByDescending<Asset> { it.purchasePriceCents }
+            AssetSort.RECENT -> compareByDescending<Asset> { it.purchaseDate }
+            AssetSort.NAME_ASC -> compareBy<Asset> { it.name.lowercase() }
         }
+
+        return filtered.sortedWith(
+            compareByDescending<Asset> { it.isPinned }.then(baseComparator)
+        )
     }
 }

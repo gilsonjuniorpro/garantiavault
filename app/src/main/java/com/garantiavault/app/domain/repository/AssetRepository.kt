@@ -15,6 +15,7 @@ interface AssetRepository {
     suspend fun update(asset: Asset): Asset
     suspend fun delete(id: String)
     suspend fun logMaintenance(assetId: String, log: MaintenanceLog): Asset
+    suspend fun togglePinned(assetId: String): Asset
     suspend fun replaceAll(assets: List<Asset>)
     suspend fun resetDemoData()
 }
