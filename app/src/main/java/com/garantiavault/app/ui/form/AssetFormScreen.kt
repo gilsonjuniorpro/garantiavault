@@ -628,10 +628,11 @@ private fun OcrScannerCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -640,7 +641,7 @@ private fun OcrScannerCard(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Leitura Inteligente de Nota Fiscal",
                             style = MaterialTheme.typography.titleSmall,
@@ -674,7 +675,9 @@ private fun OcrScannerCard(
                                 text = "${(confidence * 100).toInt()}% confiança",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = statusColors.active
+                                color = statusColors.active,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
