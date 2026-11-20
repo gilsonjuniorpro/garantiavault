@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,8 +42,10 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -89,6 +93,8 @@ import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import com.garantiavault.app.domain.rules.CurrencyFormatter
 import com.garantiavault.app.domain.rules.DepreciationEstimate
+import com.garantiavault.app.domain.rules.InsuranceCoverageEvaluator
+import com.garantiavault.app.domain.rules.InsuranceStatus
 import com.garantiavault.app.domain.rules.MaintenanceRules
 import com.garantiavault.app.domain.rules.MaintenanceUrgency
 import com.garantiavault.app.domain.rules.WarrantyCalculator
@@ -347,6 +353,7 @@ fun AssetDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AssetDetailContent(
     asset: Asset,
@@ -481,6 +488,52 @@ private fun AssetDetailContent(
                     asset.notes?.let { notes ->
                         MetadataField(label = "Observações", value = notes)
                     }
+
+                    if (!asset.roomLocation.isNullOrBlank() || asset.tags.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            asset.roomLocation?.takeIf { it.isNotBlank() }?.let { room ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = RoundedCornerShape(999.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.LocationOn,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = room,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                            asset.tags.forEach { tag ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = RoundedCornerShape(999.dp)
+                                ) {
+                                    Text(
+                                        text = "#$tag",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -511,6 +564,68 @@ private fun AssetDetailContent(
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Dossiê (PDF)", maxLines = 1)
+                }
+            }
+        }
+
+        // Card de Seguro / Apólice vinculada
+        asset.insurancePolicy?.let { policy ->
+            item {
+                val statusColors = LocalVaultStatusColors.current
+                val evaluation = InsuranceCoverageEvaluator.evaluate(policy)
+                val (badgeBg, badgeFg) = when (evaluation.status) {
+                    InsuranceStatus.ACTIVE -> statusColors.activeContainer to statusColors.active
+                    InsuranceStatus.EXPIRING_SOON -> statusColors.warningContainer to statusColors.warning
+                    InsuranceStatus.EXPIRED -> statusColors.dangerContainer to statusColors.danger
+                    InsuranceStatus.UNINSURED -> statusColors.neutralContainer to statusColors.neutral
+                }
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Security,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Seguro • ${policy.insurerName}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Surface(color = badgeBg, shape = RoundedCornerShape(999.dp)) {
+                                Text(
+                                    text = evaluation.labelPt,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = badgeFg,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Apólice ${policy.policyNumber} • Prêmio anual: ${CurrencyFormatter.formatBrl(policy.annualPremiumCents)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
