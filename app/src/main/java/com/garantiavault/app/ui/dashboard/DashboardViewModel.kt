@@ -12,6 +12,7 @@ import com.garantiavault.app.domain.rules.AttentionItem
 import com.garantiavault.app.domain.rules.MaintenanceRules
 import com.garantiavault.app.domain.rules.MaintenanceUrgency
 import com.garantiavault.app.domain.rules.PatrimonyAnalytics
+import com.garantiavault.app.domain.rules.VaultHealthScorer
 import com.garantiavault.app.domain.rules.WarrantyCalculator
 import com.garantiavault.app.ui.components.CategoryValueSlice
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,8 @@ data class DashboardUiState(
     val pendingMaintenanceCount: Int = 0,
     val totalMaintenanceSpentCents: Long = 0L,
     val coverageRatioPercent: Int = 0,
+    val vaultHealthScore: Int = 0,
+    val vaultHealthGradePt: String = "",
     val categorySlices: List<CategoryValueSlice> = emptyList(),
     val immediateAttention: List<AttentionItem> = emptyList(),
     val snackbarEvent: DashboardSnackbarEvent? = null
@@ -145,6 +148,7 @@ class DashboardViewModel(
 
         val attention = MaintenanceRules.buildImmediateAttentionList(assets, today)
         val analytics = PatrimonyAnalytics.analyze(assets, today)
+        val health = VaultHealthScorer.evaluate(assets, today)
 
         return DashboardUiState(
             isLoading = false,
@@ -157,6 +161,8 @@ class DashboardViewModel(
             pendingMaintenanceCount = pendingCount,
             totalMaintenanceSpentCents = analytics.totalMaintenanceSpentCents,
             coverageRatioPercent = analytics.coverageRatioPercent,
+            vaultHealthScore = health.score,
+            vaultHealthGradePt = health.gradeLabelPt,
             categorySlices = slices,
             immediateAttention = attention
         )

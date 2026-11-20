@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -76,6 +77,7 @@ fun DashboardScreen(
     onNavigateToExpiringAssets: () -> Unit,
     onNavigateToMaintenance: () -> Unit,
     onOpenInsights: () -> Unit = {},
+    onOpenVaultHealth: () -> Unit = {},
     onShowSnackbar: (message: String, retryAction: (() -> Unit)?) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -366,6 +368,49 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
                                 contentDescription = "Abrir Análises",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // Card interativo de Saúde do Cofre
+                item {
+                    Card(
+                        onClick = onOpenVaultHealth,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.HealthAndSafety,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Saúde do Cofre • ${state.vaultHealthScore}/100",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${state.vaultHealthGradePt} • Veja ações recomendadas",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Abrir Saúde do Cofre",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
