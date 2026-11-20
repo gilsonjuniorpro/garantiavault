@@ -331,6 +331,8 @@ fun AssetDetailScreen(
                             showLogMaintenanceSheet = true
                         },
                         onAddPlan = { showAddPlanDialog = true },
+                        onRemovePlan = viewModel::removeMaintenancePlan,
+                        onRemoveLog = viewModel::removeMaintenanceLog,
                         onCopyField = { label, value ->
                             val clipboard = context.getSystemService(ClipboardManager::class.java)
                             clipboard?.setPrimaryClip(ClipData.newPlainText(label, value))
@@ -357,6 +359,8 @@ private fun AssetDetailContent(
     onRegisterMaintenanceForPlan: (MaintenancePlan) -> Unit,
     onRegisterAdHocMaintenance: () -> Unit,
     onAddPlan: () -> Unit,
+    onRemovePlan: (String) -> Unit,
+    onRemoveLog: (String) -> Unit,
     onCopyField: (label: String, value: String) -> Unit
 ) {
     val totalMaintenanceCents = remember(asset.maintenanceLogs) {
@@ -693,7 +697,8 @@ private fun AssetDetailContent(
                         asset.maintenancePlans.forEach { plan ->
                             DetailMaintenancePlanCard(
                                 plan = plan,
-                                onRegister = { onRegisterMaintenanceForPlan(plan) }
+                                onRegister = { onRegisterMaintenanceForPlan(plan) },
+                                onRemove = { onRemovePlan(plan.id) }
                             )
                         }
                     }
@@ -714,7 +719,10 @@ private fun AssetDetailContent(
                         )
                     } else {
                         asset.maintenanceLogs.sortedByDescending { it.performedAt }.forEach { log ->
-                            MaintenanceTimelineItem(log = log)
+                            MaintenanceTimelineItem(
+                                log = log,
+                                onRemove = { onRemoveLog(log.id) }
+                            )
                         }
                     }
                 }
@@ -848,7 +856,8 @@ private fun AttachmentPreviewCard(
 @Composable
 private fun DetailMaintenancePlanCard(
     plan: MaintenancePlan,
-    onRegister: () -> Unit
+    onRegister: () -> Unit,
+    onRemove: () -> Unit
 ) {
     val statusColors = LocalVaultStatusColors.current
     val urgency = MaintenanceRules.classifyUrgency(plan.nextDueDate)
@@ -888,6 +897,17 @@ private fun DetailMaintenancePlanCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Remover plano",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             Text(
@@ -911,7 +931,10 @@ private fun DetailMaintenancePlanCard(
 }
 
 @Composable
-private fun MaintenanceTimelineItem(log: MaintenanceLog) {
+private fun MaintenanceTimelineItem(
+    log: MaintenanceLog,
+    onRemove: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -939,7 +962,8 @@ private fun MaintenanceTimelineItem(log: MaintenanceLog) {
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = log.title,
@@ -954,6 +978,17 @@ private fun MaintenanceTimelineItem(log: MaintenanceLog) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Remover registro",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
             Text(
                 text = buildString {

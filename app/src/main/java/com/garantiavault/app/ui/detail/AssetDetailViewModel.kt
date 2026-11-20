@@ -250,6 +250,76 @@ class AssetDetailViewModel(
         }
     }
 
+    fun removeMaintenancePlan(planId: String) {
+        val currentAsset = _uiState.value.asset ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessingAction = true) }
+            runCatching {
+                repository.update(
+                    currentAsset.copy(
+                        maintenancePlans = currentAsset.maintenancePlans.filterNot { it.id == planId }
+                    )
+                )
+            }
+                .onSuccess { updated ->
+                    onDataMutated()
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            asset = updated,
+                            snackbarEvent = DetailSnackbarEvent("Plano de manutenção removido.")
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            snackbarEvent = DetailSnackbarEvent(
+                                error.message ?: "Erro ao remover plano.",
+                                isRetryableError = true
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun removeMaintenanceLog(logId: String) {
+        val currentAsset = _uiState.value.asset ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessingAction = true) }
+            runCatching {
+                repository.update(
+                    currentAsset.copy(
+                        maintenanceLogs = currentAsset.maintenanceLogs.filterNot { it.id == logId }
+                    )
+                )
+            }
+                .onSuccess { updated ->
+                    onDataMutated()
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            asset = updated,
+                            snackbarEvent = DetailSnackbarEvent("Registro removido do histórico.")
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            snackbarEvent = DetailSnackbarEvent(
+                                error.message ?: "Erro ao remover registro.",
+                                isRetryableError = true
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
     fun exportDossierPdf() {
         val currentAsset = _uiState.value.asset ?: return
         viewModelScope.launch {
