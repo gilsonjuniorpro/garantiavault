@@ -354,6 +354,23 @@ fun AssetFormScreen(
                 )
             }
 
+            state.parsedNfeInfo?.let { nfeInfo ->
+                if (nfeInfo.isValidStructure) {
+                    Text(
+                        text = "NF-e válida • UF ${nfeInfo.ufAcronym} • Emissão ${nfeInfo.emissionMonthYear} • CNPJ ${nfeInfo.formattedCnpj}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalVaultStatusColors.current.active,
+                        fontWeight = FontWeight.Medium
+                    )
+                } else if (nfeInfo.normalizedDigits.length >= 12) {
+                    Text(
+                        text = "Chave NF-e com ${nfeInfo.normalizedDigits.length}/44 dígitos",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             // Bloco de Garantia
             Card(
                 shape = RoundedCornerShape(18.dp),
