@@ -29,6 +29,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +62,7 @@ import com.garantiavault.app.ui.components.ErrorStateCard
 import com.garantiavault.app.ui.components.WarrantyProgressSection
 import com.garantiavault.app.ui.components.WarrantyStatusBadge
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssetsListScreen(
     viewModel: AssetsListViewModel,
@@ -204,25 +207,31 @@ fun AssetsListScreen(
                 )
             }
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 96.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                PullToRefreshBox(
+                    isRefreshing = state.isLoading,
+                    onRefresh = { viewModel.loadAssets(showSkeleton = true) },
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    items(
-                        items = state.items,
-                        key = { it.asset.id }
-                    ) { item ->
-                        AssetListCard(
-                            item = item,
-                            compact = state.compactCards,
-                            onClick = { onOpenAssetDetail(item.asset.id) }
-                        )
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 96.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = state.items,
+                            key = { it.asset.id }
+                        ) { item ->
+                            AssetListCard(
+                                item = item,
+                                compact = state.compactCards,
+                                onClick = { onOpenAssetDetail(item.asset.id) }
+                            )
+                        }
                     }
                 }
             }
