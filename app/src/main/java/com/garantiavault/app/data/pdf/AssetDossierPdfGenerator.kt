@@ -15,6 +15,8 @@ import com.garantiavault.app.domain.model.Asset
 import com.garantiavault.app.domain.model.AttachmentType
 import com.garantiavault.app.domain.model.WarrantyStatus
 import com.garantiavault.app.domain.rules.CurrencyFormatter
+import com.garantiavault.app.domain.rules.DepreciationEstimator
+import com.garantiavault.app.domain.rules.NfeKeyValidator
 import com.garantiavault.app.domain.rules.WarrantyCalculator
 import java.io.File
 import java.io.FileOutputStream
@@ -37,12 +39,18 @@ class AssetDossierPdfGenerator(
 
     fun generateDossierUri(asset: Asset, today: LocalDate = LocalDate.now()): Uri {
         val document = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
-        val page = document.startPage(pageInfo)
-        val canvas = page.canvas
+        val pageInfo1 = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
+        val page1 = document.startPage(pageInfo1)
+        drawDossierPage(page1.canvas, asset, today)
+        document.finishPage(page1)
 
-        drawDossierPage(canvas, asset, today)
-        document.finishPage(page)
+        // Automatic Page 2 continuation when maintenance history exceeds Page 1 summary slots
+        if (asset.maintenanceLogs.size > 5) {
+            val pageInfo2 = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 2).create()
+            val page2 = document.startPage(pageInfo2)
+            drawExtendedHistoryPage(page2.canvas, asset, today)
+            document.finishPage(page2)
+        }
 
         val dossierDir = File(context.cacheDir, "dossiers").apply { mkdirs() }
         val slug = asset.name
@@ -150,9 +158,24 @@ class AssetDossierPdfGenerator(
         canvas.drawText((asset.serialNumber ?: "Não informado").take(28), col2, y + 132f, valuePaint)
 
         canvas.drawText("NOTA FISCAL / CHAVE NF-e", col1, y + 150f, labelPaint)
-        canvas.drawText((asset.invoiceNumber ?: "Não informada").take(64), col1 + 142f, y + 150f, valuePaint)
+        val formattedNfe = asset.invoiceNumber
+            ?.let { NfeKeyValidator.parse(it)?.formattedKey ?: it }
+            ?: "Não informada"
+        canvas.drawText(formattedNfe.take(58), col1 + 142f, y + 150f, valuePaint)
 
-        y += 188f
+        y += 182f
+
+        // Resumo financeiro (TCO e Depreciação estimada)
+        val depreciation = DepreciationEstimator.estimate(asset, today)
+        val totalMaintenanceSpend = asset.maintenanceLogs.sumOf { it.costCents }
+        val tcoCents = asset.purchasePriceCents + totalMaintenanceSpend
+        canvas.drawText(
+            "TCO: ${CurrencyFormatter.formatBrl(tcoCents)}  •  Valor estimado atual: ${CurrencyFormatter.formatBrl(depreciation.estimatedCurrentValueCents)} (${depreciation.retainedPercent}%)",
+            MARGIN,
+            y,
+            labelPaint
+        )
+        y += 18f
 
         // Seção Cobertura de Garantia
         canvas.drawText("SITUAÇÃO DA GARANTIA", MARGIN, y, sectionPaint)
@@ -288,6 +311,57 @@ class AssetDossierPdfGenerator(
         canvas.drawLine(MARGIN, PAGE_HEIGHT - 38f, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 38f, cardBorder)
         canvas.drawText(
             "Gerado pelo aplicativo GarantiaVault — Cofre Digital de Garantias, Notas Fiscais e Manutenções",
+            MARGIN,
+            PAGE_HEIGHT - 22f,
+            footerPaint
+        )
+    }
+
+    private fun drawExtendedHistoryPage(canvas: Canvas, asset: Asset, today: LocalDate) {
+        val headerBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F5C4E") }
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 64f, headerBg)
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 15f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        canvas.drawText("GarantiaVault • Histórico Completo de Manutenções (${asset.name.take(32)})", MARGIN, 38f, titlePaint)
+
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#16201E")
+            textSize = 11f
+        }
+        val notesPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#546460")
+            textSize = 10f
+        }
+
+        var y = 94f
+        asset.maintenanceLogs.sortedByDescending { it.performedAt }.drop(5).forEach { log ->
+            if (y > PAGE_HEIGHT - 60f) return@forEach
+            val date = WarrantyCalculator.formatDatePtBr(log.performedAt)
+            val provider = log.providerName?.let { " • $it" }.orEmpty()
+            canvas.drawText(
+                "• $date — ${log.title}$provider (${CurrencyFormatter.formatBrl(log.costCents)})".take(92),
+                MARGIN,
+                y,
+                bodyPaint
+            )
+            y += 15f
+            log.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                canvas.drawText("   Obs.: ${notes.take(86)}", MARGIN, y, notesPaint)
+                y += 15f
+            }
+            y += 6f
+        }
+
+        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#6E7D79")
+            textSize = 9f
+        }
+        canvas.drawText(
+            "Página 2 • Emitido em ${WarrantyCalculator.formatDatePtBr(today)} • GarantiaVault",
             MARGIN,
             PAGE_HEIGHT - 22f,
             footerPaint
