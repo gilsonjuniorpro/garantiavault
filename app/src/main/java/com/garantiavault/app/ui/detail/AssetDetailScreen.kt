@@ -320,6 +320,23 @@ fun AssetDetailScreen(
                         depreciation = state.depreciation,
                         onOpenWarrantyClaim = { showWarrantyClaimSheet = true },
                         onExportDossier = viewModel::exportDossierPdf,
+                        onShareTextSummary = {
+                            val summaryText = buildString {
+                                appendLine("GarantiaVault — ${asset.name}")
+                                appendLine("Marca/Modelo: ${asset.brand} ${asset.model}")
+                                appendLine("Valor pago: ${CurrencyFormatter.formatBrl(asset.purchasePriceCents)}")
+                                appendLine("Compra: ${WarrantyCalculator.formatDatePtBr(asset.purchaseDate)} (${asset.storeName})")
+                                appendLine("Garantia: ${warranty.status.displayNamePt} (${warranty.countdownLabel})")
+                                asset.serialNumber?.let { appendLine("Série: $it") }
+                                asset.invoiceNumber?.let { appendLine("NF-e: $it") }
+                            }
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Resumo do Bem — ${asset.name}")
+                                putExtra(Intent.EXTRA_TEXT, summaryText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Compartilhar resumo"))
+                        },
                         onOpenAttachment = { previewAttachment = it },
                         onRemoveAttachment = viewModel::removeAttachment,
                         onAddPhotoAttachment = {
@@ -361,6 +378,7 @@ private fun AssetDetailContent(
     depreciation: DepreciationEstimate?,
     onOpenWarrantyClaim: () -> Unit,
     onExportDossier: () -> Unit,
+    onShareTextSummary: () -> Unit,
     onOpenAttachment: (Attachment) -> Unit,
     onRemoveAttachment: (String) -> Unit,
     onAddPhotoAttachment: () -> Unit,
@@ -565,6 +583,16 @@ private fun AssetDetailContent(
                     Spacer(Modifier.width(6.dp))
                     Text("Dossiê (PDF)", maxLines = 1)
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onShareTextSummary,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Compartilhar Resumo Rápido (Texto)")
             }
         }
 
