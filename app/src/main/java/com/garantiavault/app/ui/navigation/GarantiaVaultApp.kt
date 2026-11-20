@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,8 @@ import com.garantiavault.app.ui.form.AssetFormScreen
 import com.garantiavault.app.ui.form.AssetFormViewModel
 import com.garantiavault.app.ui.maintenance.MaintenanceScreen
 import com.garantiavault.app.ui.maintenance.MaintenanceViewModel
+import com.garantiavault.app.ui.settings.SettingsScreen
+import com.garantiavault.app.ui.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,6 +170,12 @@ fun GarantiaVaultApp(container: AppContainer) {
                                     contentDescription = "Modo Demo"
                                 )
                             }
+                        }
+                        IconButton(onClick = { navController.navigate(NavRoutes.SETTINGS) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Configurações"
+                            )
                         }
                     }
                 )
@@ -297,6 +306,16 @@ fun GarantiaVaultApp(container: AppContainer) {
                         onNavigateBack = { navController.popBackStack() },
                         onEditAsset = { id -> navController.navigate(NavRoutes.assetEdit(id)) },
                         onShowSnackbar = showSnackbar
+                    )
+                }
+
+                composable(NavRoutes.SETTINGS) {
+                    val settingsViewModel: SettingsViewModel = viewModel(
+                        factory = SettingsViewModel.factory(container)
+                    )
+                    SettingsScreen(
+                        viewModel = settingsViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
             }

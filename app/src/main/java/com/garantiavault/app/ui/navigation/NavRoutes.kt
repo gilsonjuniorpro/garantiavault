@@ -13,6 +13,7 @@ object NavRoutes {
     const val ASSET_NEW = "asset/new"
     const val ASSET_EDIT = "asset/edit/{assetId}"
     const val ASSET_DETAIL = "asset/detail/{assetId}"
+    const val SETTINGS = "settings"
 
     fun assetEdit(assetId: String): String = "asset/edit/$assetId"
     fun assetDetail(assetId: String): String = "asset/detail/$assetId"
