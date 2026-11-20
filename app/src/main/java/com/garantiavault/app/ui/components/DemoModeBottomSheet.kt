@@ -97,8 +97,9 @@ fun DemoModeBottomSheet(
                                     text = when (mode) {
                                         LatencyMode.NORMAL -> "Normal 300ms"
                                         LatencyMode.SLOW -> "Lenta 1500ms"
-                                        LatencyMode.INSTANT -> "Instantânea 0ms"
+                                        LatencyMode.INSTANT -> "0ms (Sem)"
                                     },
+                                    style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1
                                 )
                             },
