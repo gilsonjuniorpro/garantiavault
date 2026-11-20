@@ -12,20 +12,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,35 +89,86 @@ fun MaintenanceScreen(
         )
     }
 
-    when {
-        state.isLoading -> MaintenanceListSkeleton()
-        state.errorMessage != null -> ErrorStateCard(
-            message = state.errorMessage.orEmpty(),
-            onRetry = { viewModel.loadMaintenance() }
+    Column(modifier = Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = viewModel::updateSearchQuery,
+            placeholder = { Text("Buscar serviço, bem ou prestador...") },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            trailingIcon = {
+                if (state.searchQuery.isNotBlank()) {
+                    IconButton(onClick = { viewModel.updateSearchQuery("") }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Limpar busca")
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         )
-        state.overdue.isEmpty() &&
-            state.dueSoon.isEmpty() &&
-            state.upcoming.isEmpty() &&
-            state.completedHistory.isEmpty() -> {
-            EmptyStateView(
-                icon = Icons.Rounded.Build,
-                title = "Nenhuma manutenção programada",
-                description = "Adicione planos recorrentes nos seus bens para receber alertas antes do vencimento."
-            )
-        }
-        else -> {
-            val statusColors = LocalVaultStatusColors.current
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 96.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(MaintenanceFilter.entries) { filter ->
+                FilterChip(
+                    selected = state.activeFilter == filter,
+                    onClick = { viewModel.selectFilter(filter) },
+                    label = { Text(filter.labelPt) }
+                )
+            }
+        }
+
+        when {
+            state.isLoading -> MaintenanceListSkeleton()
+            state.errorMessage != null -> ErrorStateCard(
+                message = state.errorMessage.orEmpty(),
+                onRetry = { viewModel.loadMaintenance() }
+            )
+            state.overdue.isEmpty() &&
+                state.dueSoon.isEmpty() &&
+                state.upcoming.isEmpty() &&
+                state.completedHistory.isEmpty() -> {
+                EmptyStateView(
+                    icon = Icons.Rounded.Build,
+                    title = if (state.searchQuery.isNotBlank() || state.activeFilter != MaintenanceFilter.ALL) {
+                        "Nenhuma manutenção encontrada"
+                    } else {
+                        "Nenhuma manutenção programada"
+                    },
+                    description = if (state.searchQuery.isNotBlank() || state.activeFilter != MaintenanceFilter.ALL) {
+                        "Ajuste a busca ou selecione outro filtro para ver todas as manutenções."
+                    } else {
+                        "Adicione planos recorrentes nos seus bens para receber alertas antes do vencimento."
+                    },
+                    actionLabel = if (state.searchQuery.isNotBlank() || state.activeFilter != MaintenanceFilter.ALL) {
+                        "Limpar filtros"
+                    } else null,
+                    onAction = if (state.searchQuery.isNotBlank() || state.activeFilter != MaintenanceFilter.ALL) {
+                        {
+                            viewModel.updateSearchQuery("")
+                            viewModel.selectFilter(MaintenanceFilter.ALL)
+                        }
+                    } else null
+                )
+            }
+            else -> {
+                val statusColors = LocalVaultStatusColors.current
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 96.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 // 1. Atrasadas
                 if (state.overdue.isNotEmpty()) {
                     item {
@@ -213,6 +270,7 @@ fun MaintenanceScreen(
                 }
             }
         }
+    }
     }
 }
 
