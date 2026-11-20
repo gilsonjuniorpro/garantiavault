@@ -53,6 +53,8 @@ import com.garantiavault.app.ui.detail.AssetDetailScreen
 import com.garantiavault.app.ui.detail.AssetDetailViewModel
 import com.garantiavault.app.ui.form.AssetFormScreen
 import com.garantiavault.app.ui.form.AssetFormViewModel
+import com.garantiavault.app.ui.health.VaultHealthScreen
+import com.garantiavault.app.ui.health.VaultHealthViewModel
 import com.garantiavault.app.ui.insights.InsightsScreen
 import com.garantiavault.app.ui.insights.InsightsViewModel
 import com.garantiavault.app.ui.maintenance.MaintenanceScreen
@@ -337,6 +339,17 @@ fun GarantiaVaultApp(container: AppContainer) {
                     )
                     InsightsScreen(
                         viewModel = insightsViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onOpenAssetDetail = { id -> navController.navigate(NavRoutes.assetDetail(id)) }
+                    )
+                }
+
+                composable(NavRoutes.VAULT_HEALTH) {
+                    val healthViewModel: VaultHealthViewModel = viewModel(
+                        factory = VaultHealthViewModel.factory(container)
+                    )
+                    VaultHealthScreen(
+                        viewModel = healthViewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onOpenAssetDetail = { id -> navController.navigate(NavRoutes.assetDetail(id)) }
                     )
