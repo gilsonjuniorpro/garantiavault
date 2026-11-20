@@ -68,6 +68,8 @@ data class Asset(
     val maintenancePlans: List<MaintenancePlan> = emptyList(),
     val maintenanceLogs: List<MaintenanceLog> = emptyList(),
     val notes: String? = null,
+    val roomLocation: String? = null,
+    val tags: List<String> = emptyList(),
     val isPinned: Boolean = false,
     val createdAtIso: String,
     val updatedAtIso: String
