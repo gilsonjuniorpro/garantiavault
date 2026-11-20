@@ -314,6 +314,7 @@ fun GarantiaVaultApp(container: AppContainer) {
                         viewModel = detailViewModel,
                         onNavigateBack = { navController.popBackStack() },
                         onEditAsset = { id -> navController.navigate(NavRoutes.assetEdit(id)) },
+                        onOpenDuplicatedAsset = { newId -> navController.navigate(NavRoutes.assetDetail(newId)) },
                         onShowSnackbar = showSnackbar
                     )
                 }

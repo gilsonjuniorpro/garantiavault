@@ -11,6 +11,8 @@ import com.garantiavault.app.domain.model.Asset
 import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import com.garantiavault.app.domain.repository.AssetRepository
+import com.garantiavault.app.domain.rules.DepreciationEstimate
+import com.garantiavault.app.domain.rules.DepreciationEstimator
 import com.garantiavault.app.domain.rules.WarrantyCalculator
 import com.garantiavault.app.domain.rules.WarrantySummary
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -29,9 +32,11 @@ data class AssetDetailUiState(
     val isProcessingAction: Boolean = false,
     val asset: Asset? = null,
     val warranty: WarrantySummary? = null,
+    val depreciation: DepreciationEstimate? = null,
     val errorMessage: String? = null,
     val snackbarEvent: DetailSnackbarEvent? = null,
     val exportedPdfUri: Uri? = null,
+    val duplicatedAssetId: String? = null,
     val deleted: Boolean = false
 )
 
@@ -84,6 +89,7 @@ class AssetDetailViewModel(
                                 isLoading = false,
                                 asset = asset,
                                 warranty = WarrantyCalculator.evaluate(asset),
+                                depreciation = DepreciationEstimator.estimate(asset),
                                 errorMessage = null
                             )
                         }
@@ -273,6 +279,84 @@ class AssetDetailViewModel(
                 }
         }
     }
+
+    fun togglePinned() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessingAction = true) }
+            runCatching { repository.togglePinned(assetId) }
+                .onSuccess { updated ->
+                    onDataMutated()
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            asset = updated,
+                            snackbarEvent = DetailSnackbarEvent(
+                                if (updated.isPinned) "Bem fixado no topo da lista." else "Bem desafixado."
+                            )
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            snackbarEvent = DetailSnackbarEvent(
+                                error.message ?: "Não foi possível atualizar fixação.",
+                                isRetryableError = true
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun duplicateAsset() {
+        val currentAsset = _uiState.value.asset ?: return
+        val newId = "asset_${UUID.randomUUID().toString().take(8)}"
+        val nowIso = Instant.now().toString()
+        val copy = currentAsset.copy(
+            id = newId,
+            name = "${currentAsset.name} (Cópia)",
+            serialNumber = null,
+            isPinned = false,
+            maintenancePlans = currentAsset.maintenancePlans.map { plan ->
+                plan.copy(
+                    id = "plan_${UUID.randomUUID().toString().take(8)}",
+                    assetId = newId
+                )
+            },
+            maintenanceLogs = emptyList(),
+            createdAtIso = nowIso,
+            updatedAtIso = nowIso
+        )
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessingAction = true) }
+            runCatching { repository.create(copy) }
+                .onSuccess { saved ->
+                    onDataMutated()
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            duplicatedAssetId = saved.id,
+                            snackbarEvent = DetailSnackbarEvent("Bem duplicado com sucesso.")
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isProcessingAction = false,
+                            snackbarEvent = DetailSnackbarEvent(
+                                error.message ?: "Erro ao duplicar bem.",
+                                isRetryableError = true
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun consumeDuplicatedAsset() = _uiState.update { it.copy(duplicatedAssetId = null) }
 
     fun deleteAsset() {
         viewModelScope.launch {

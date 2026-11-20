@@ -34,11 +34,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -81,6 +84,7 @@ import com.garantiavault.app.domain.model.AttachmentType
 import com.garantiavault.app.domain.model.MaintenanceLog
 import com.garantiavault.app.domain.model.MaintenancePlan
 import com.garantiavault.app.domain.rules.CurrencyFormatter
+import com.garantiavault.app.domain.rules.DepreciationEstimate
 import com.garantiavault.app.domain.rules.MaintenanceRules
 import com.garantiavault.app.domain.rules.MaintenanceUrgency
 import com.garantiavault.app.domain.rules.WarrantyCalculator
@@ -101,6 +105,7 @@ fun AssetDetailScreen(
     viewModel: AssetDetailViewModel,
     onNavigateBack: () -> Unit,
     onEditAsset: (String) -> Unit,
+    onOpenDuplicatedAsset: (String) -> Unit = {},
     onShowSnackbar: (message: String, retryAction: (() -> Unit)?) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -143,6 +148,12 @@ fun AssetDetailScreen(
             onShowSnackbar("Bem excluído do cofre.", null)
             onNavigateBack()
         }
+    }
+
+    LaunchedEffect(state.duplicatedAssetId) {
+        val dupId = state.duplicatedAssetId ?: return@LaunchedEffect
+        viewModel.consumeDuplicatedAsset()
+        onOpenDuplicatedAsset(dupId)
     }
 
     LaunchedEffect(state.snackbarEvent) {
@@ -250,6 +261,20 @@ fun AssetDetailScreen(
                 },
                 actions = {
                     if (asset != null) {
+                        IconButton(onClick = viewModel::togglePinned) {
+                            Icon(
+                                imageVector = Icons.Rounded.PushPin,
+                                contentDescription = if (asset.isPinned) "Desafixar bem" else "Fixar bem",
+                                tint = if (asset.isPinned) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                        IconButton(onClick = viewModel::duplicateAsset) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Duplicar bem")
+                        }
                         IconButton(onClick = { onEditAsset(asset.id) }) {
                             Icon(Icons.Rounded.Edit, contentDescription = "Editar")
                         }
@@ -282,6 +307,7 @@ fun AssetDetailScreen(
                     AssetDetailContent(
                         asset = asset,
                         warranty = warranty,
+                        depreciation = state.depreciation,
                         onOpenWarrantyClaim = { showWarrantyClaimSheet = true },
                         onExportDossier = viewModel::exportDossierPdf,
                         onOpenAttachment = { previewAttachment = it },
@@ -314,6 +340,7 @@ fun AssetDetailScreen(
 private fun AssetDetailContent(
     asset: Asset,
     warranty: WarrantySummary,
+    depreciation: DepreciationEstimate?,
     onOpenWarrantyClaim: () -> Unit,
     onExportDossier: () -> Unit,
     onOpenAttachment: (Attachment) -> Unit,
@@ -466,6 +493,50 @@ private fun AssetDetailContent(
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Dossiê (PDF)", maxLines = 1)
+                }
+            }
+        }
+
+        // Estimativa de valor atual / depreciação
+        if (depreciation != null) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.TrendingDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Valor Estimado Atual (${depreciation.retainedPercent}%)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatBrl(depreciation.estimatedCurrentValueCents),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Depreciação média de ${depreciation.annualRatePercent}%/ano para ${asset.category.displayNamePt}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
