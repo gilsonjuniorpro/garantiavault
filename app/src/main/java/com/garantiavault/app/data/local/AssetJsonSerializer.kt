@@ -70,6 +70,8 @@ private data class AssetDto(
     val maintenancePlans: List<MaintenancePlanDto> = emptyList(),
     val maintenanceLogs: List<MaintenanceLogDto> = emptyList(),
     val notes: String? = null,
+    val roomLocation: String? = null,
+    val tags: List<String> = emptyList(),
     val isPinned: Boolean = false,
     val createdAtIso: String,
     val updatedAtIso: String
@@ -186,6 +188,8 @@ private fun Asset.toDto(): AssetDto = AssetDto(
         )
     },
     notes = notes,
+    roomLocation = roomLocation,
+    tags = tags,
     isPinned = isPinned,
     createdAtIso = createdAtIso,
     updatedAtIso = updatedAtIso
@@ -236,6 +240,8 @@ private fun AssetDto.toDomain(): Asset = Asset(
         )
     },
     notes = notes,
+    roomLocation = roomLocation,
+    tags = tags,
     isPinned = isPinned,
     createdAtIso = createdAtIso,
     updatedAtIso = updatedAtIso

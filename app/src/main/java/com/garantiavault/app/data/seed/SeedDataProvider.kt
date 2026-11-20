@@ -113,6 +113,8 @@ object SeedDataProvider {
                 extendedWarrantyMonths = 0,
                 attachments = listOf(macbookAttachment),
                 notes = "Equipamento principal de trabalho. Acompanha carregador MagSafe 35W.",
+                roomLocation = "Escritório",
+                tags = listOf("Trabalho", "Portátil"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 8).toString(),
                 updatedAtIso = nowIso
             ),
@@ -152,6 +154,8 @@ object SeedDataProvider {
                     )
                 ),
                 notes = "Instalado no quarto principal com suporte inox.",
+                roomLocation = "Quarto",
+                tags = listOf("Climatização", "Inverter"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 7).toString(),
                 updatedAtIso = nowIso
             ),
@@ -170,6 +174,8 @@ object SeedDataProvider {
                 extendedWarrantyMonths = 24,
                 attachments = listOf(fridgeAttachment),
                 notes = "Garantia estendida contratada na compra com cobertura total de compressor.",
+                roomLocation = "Cozinha",
+                tags = listOf("Garantia Estendida", "Essencial"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 6).toString(),
                 updatedAtIso = nowIso
             ),
@@ -236,6 +242,8 @@ object SeedDataProvider {
                     )
                 ),
                 notes = "Placa final 7. Manual e chave reserva guardados no cofre.",
+                roomLocation = "Garagem",
+                tags = listOf("Veículo", "Revisões"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 5).toString(),
                 updatedAtIso = nowIso
             ),
@@ -264,6 +272,8 @@ object SeedDataProvider {
                     )
                 ),
                 notes = "Usa refil original Electrolux PAUFCB30.",
+                roomLocation = "Cozinha",
+                tags = listOf("Água", "Filtro"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 4).toString(),
                 updatedAtIso = nowIso
             ),
@@ -281,6 +291,8 @@ object SeedDataProvider {
                 manufacturerWarrantyMonths = 12,
                 extendedWarrantyMonths = 0,
                 notes = "Fixada em painel articulado na sala de estar.",
+                roomLocation = "Sala",
+                tags = listOf("Entretenimento", "4K"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 3).toString(),
                 updatedAtIso = nowIso
             ),
@@ -298,6 +310,8 @@ object SeedDataProvider {
                 manufacturerWarrantyMonths = 12,
                 extendedWarrantyMonths = 0,
                 notes = "Cancelamento ativo de ruído para viagens e reuniões.",
+                roomLocation = "Escritório",
+                tags = listOf("Áudio", "Viagem"),
                 createdAtIso = Instant.now().minusSeconds(86400L * 2).toString(),
                 updatedAtIso = nowIso
             ),
@@ -315,6 +329,8 @@ object SeedDataProvider {
                 manufacturerWarrantyMonths = 12,
                 extendedWarrantyMonths = 0,
                 notes = "Descalcificação recomendada a cada 300 cápsulas.",
+                roomLocation = "Cozinha",
+                tags = listOf("Café"),
                 createdAtIso = Instant.now().minusSeconds(86400L).toString(),
                 updatedAtIso = nowIso
             )
