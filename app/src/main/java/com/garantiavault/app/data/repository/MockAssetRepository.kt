@@ -101,6 +101,16 @@ class MockAssetRepository(
         }
     }
 
+    override suspend fun replaceAll(assets: List<Asset>) {
+        networkSimulator.execute {
+            mutex.withLock {
+                val copy = assets.toMutableList()
+                cache = copy
+                localStore.writeAll(copy)
+            }
+        }
+    }
+
     override suspend fun resetDemoData() {
         networkSimulator.execute {
             mutex.withLock {
