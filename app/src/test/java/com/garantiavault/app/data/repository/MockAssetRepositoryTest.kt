@@ -183,4 +183,19 @@ class MockAssetRepositoryTest {
         assertEquals(8, restored.size)
         assertNotNull(restored.firstOrNull { it.id == "asset-macbook-m3" })
     }
+
+    @Test
+    fun `togglePinned anchors asset at the top regardless of sort order`() = runTest {
+        val repo = createRepository()
+        val toggled = repo.togglePinned("asset-nespresso-pop")
+        assertTrue(toggled.isPinned)
+
+        val sortedByPrice = repo.list(AssetFilters(sortBy = AssetSort.PRICE_DESC))
+        assertEquals("asset-nespresso-pop", sortedByPrice.first().id)
+
+        val unpinned = repo.togglePinned("asset-nespresso-pop")
+        assertEquals(false, unpinned.isPinned)
+        val afterUnpin = repo.list(AssetFilters(sortBy = AssetSort.PRICE_DESC))
+        assertEquals("asset-honda-civic", afterUnpin.first().id)
+    }
 }
