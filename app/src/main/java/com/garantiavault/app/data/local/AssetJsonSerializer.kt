@@ -81,34 +81,50 @@ interface AssetLocalStore {
 }
 
 /**
- * Persistência local em arquivo JSON versionado (`garantiavault_v1.json`) com escrita atômica.
+ * Pure JSON codec for versioned vault snapshots (`schemaVersion = 1`).
  */
-class JsonFileAssetStore(
-    private val targetFile: File
-) : AssetLocalStore {
-
+object VaultJsonCodec {
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
 
+    fun encode(assets: List<Asset>): String {
+        val snapshot = VaultSnapshotDto(
+            schemaVersion = VaultSnapshotDto.CURRENT_SCHEMA_VERSION,
+            assets = assets.map { it.toDto() }
+        )
+        return json.encodeToString(VaultSnapshotDto.serializer(), snapshot)
+    }
+
+    fun decode(rawJson: String): Result<List<Asset>> = runCatching {
+        val snapshot = json.decodeFromString(VaultSnapshotDto.serializer(), rawJson)
+        require(snapshot.schemaVersion in 1..VaultSnapshotDto.CURRENT_SCHEMA_VERSION) {
+            "Unsupported backup schema version: ${snapshot.schemaVersion}"
+        }
+        snapshot.assets.map { it.toDomain() }
+    }
+}
+
+/**
+ * Persistência local em arquivo JSON versionado (`garantiavault_v1.json`) com escrita atômica.
+ */
+class JsonFileAssetStore(
+    private val targetFile: File
+) : AssetLocalStore {
+
     override fun readAll(): List<Asset>? {
         if (!targetFile.exists()) return null
         return runCatching {
             val content = targetFile.readText(Charsets.UTF_8)
-            val snapshot = json.decodeFromString(VaultSnapshotDto.serializer(), content)
-            snapshot.assets.map { it.toDomain() }
+            VaultJsonCodec.decode(content).getOrThrow()
         }.getOrNull()
     }
 
     override fun writeAll(assets: List<Asset>) {
         targetFile.parentFile?.mkdirs()
-        val snapshot = VaultSnapshotDto(
-            schemaVersion = VaultSnapshotDto.CURRENT_SCHEMA_VERSION,
-            assets = assets.map { it.toDto() }
-        )
-        val encoded = json.encodeToString(VaultSnapshotDto.serializer(), snapshot)
+        val encoded = VaultJsonCodec.encode(assets)
         val tempFile = File(targetFile.parentFile, "${targetFile.name}.tmp")
         tempFile.writeText(encoded, Charsets.UTF_8)
         if (!tempFile.renameTo(targetFile)) {
