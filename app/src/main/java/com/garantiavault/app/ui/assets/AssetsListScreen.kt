@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Card
@@ -218,6 +219,7 @@ fun AssetsListScreen(
                     ) { item ->
                         AssetListCard(
                             item = item,
+                            compact = state.compactCards,
                             onClick = { onOpenAssetDetail(item.asset.id) }
                         )
                     }
@@ -230,6 +232,7 @@ fun AssetsListScreen(
 @Composable
 private fun AssetListCard(
     item: AssetListItemUi,
+    compact: Boolean,
     onClick: () -> Unit
 ) {
     val asset = item.asset
@@ -245,27 +248,43 @@ private fun AssetListCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                CategoryIconBadge(category = asset.category)
+                CategoryIconBadge(
+                    category = asset.category,
+                    size = if (compact) 36.dp else 44.dp
+                )
 
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(
-                        text = asset.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (asset.isPinned) {
+                            Icon(
+                                imageVector = Icons.Rounded.PushPin,
+                                contentDescription = "Bem fixado",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        Text(
+                            text = asset.name,
+                            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
                         text = "${asset.brand} • ${asset.model}",
                         style = MaterialTheme.typography.bodySmall,
@@ -273,13 +292,15 @@ private fun AssetListCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "${asset.category.displayNamePt} • ${asset.storeName}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (!compact) {
+                        Text(
+                            text = "${asset.category.displayNamePt} • ${asset.storeName}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Column(
@@ -296,9 +317,12 @@ private fun AssetListCard(
                 }
             }
 
-            WarrantyProgressSection(summary = item.warranty)
+            WarrantyProgressSection(
+                summary = item.warranty,
+                barHeight = if (compact) 6.dp else 8.dp
+            )
 
-            if (asset.attachments.isNotEmpty() || asset.maintenancePlans.isNotEmpty()) {
+            if (!compact && (asset.attachments.isNotEmpty() || asset.maintenancePlans.isNotEmpty())) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically
