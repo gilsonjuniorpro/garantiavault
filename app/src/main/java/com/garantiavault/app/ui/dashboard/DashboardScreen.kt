@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -74,6 +75,7 @@ fun DashboardScreen(
     onNavigateToAssets: () -> Unit,
     onNavigateToExpiringAssets: () -> Unit,
     onNavigateToMaintenance: () -> Unit,
+    onOpenInsights: () -> Unit = {},
     onShowSnackbar: (message: String, retryAction: (() -> Unit)?) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -322,6 +324,49 @@ fun DashboardScreen(
                             CategoryDistributionChart(
                                 slices = state.categorySlices,
                                 totalPatrimonyCents = state.totalPatrimonyCents
+                            )
+                        }
+                    }
+                }
+
+                // Banner interativo de Análises e TCO
+                item {
+                    Card(
+                        onClick = onOpenInsights,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.BarChart,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Análises Financeiras e TCO",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${state.coverageRatioPercent}% coberto • ${CurrencyFormatter.formatBrl(state.totalMaintenanceSpentCents)} em manutenções",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Abrir Análises",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

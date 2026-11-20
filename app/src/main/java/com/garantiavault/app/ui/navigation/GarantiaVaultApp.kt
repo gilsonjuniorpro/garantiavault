@@ -243,6 +243,7 @@ fun GarantiaVaultApp(container: AppContainer) {
                             navigateToTopLevel(TopLevelDestination.ASSETS)
                         },
                         onNavigateToMaintenance = { navigateToTopLevel(TopLevelDestination.MAINTENANCE) },
+                        onOpenInsights = { navController.navigate(NavRoutes.INSIGHTS) },
                         onShowSnackbar = showSnackbar
                     )
                 }
