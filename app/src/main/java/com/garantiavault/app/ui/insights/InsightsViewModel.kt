@@ -9,6 +9,8 @@ import com.garantiavault.app.domain.rules.MaintenanceForecast
 import com.garantiavault.app.domain.rules.MonthlyForecastPoint
 import com.garantiavault.app.domain.rules.PatrimonyAnalytics
 import com.garantiavault.app.domain.rules.PatrimonySnapshot
+import com.garantiavault.app.domain.rules.StoreSpendAnalytics
+import com.garantiavault.app.domain.rules.StoreSpendEntry
 import com.garantiavault.app.domain.rules.WarrantyTimelineBucket
 import com.garantiavault.app.domain.rules.WarrantyTimelineBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,8 @@ data class InsightsUiState(
     val errorMessage: String? = null,
     val snapshot: PatrimonySnapshot? = null,
     val forecast: List<MonthlyForecastPoint> = emptyList(),
-    val timeline: List<WarrantyTimelineBucket> = emptyList()
+    val timeline: List<WarrantyTimelineBucket> = emptyList(),
+    val topStores: List<StoreSpendEntry> = emptyList()
 )
 
 class InsightsViewModel(
@@ -54,7 +57,8 @@ class InsightsViewModel(
                         isLoading = false,
                         snapshot = PatrimonyAnalytics.analyze(assets),
                         forecast = MaintenanceForecast.project(assets, monthsAhead = 12),
-                        timeline = WarrantyTimelineBuilder.build(assets)
+                        timeline = WarrantyTimelineBuilder.build(assets),
+                        topStores = StoreSpendAnalytics.rankStores(assets, limit = 5)
                     )
                 }
                 .onFailure { error ->
